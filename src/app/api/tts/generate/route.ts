@@ -26,6 +26,49 @@ const TTS_INSTRUCTIONS =
 // só o backend, com service_role, lê e escreve aqui.
 const TTS_BUCKET = "tts-audio";
 
+// Em 02/12/2026 a OpenAI passou a segurar o /v1/audio/speech por minutos:
+// a função batia no limite de 300 s da Vercel, o aluno ficava sem áudio e,
+// numa das vezes, a resposta que chegou tinha só 1,5 KB (um mp3 quase vazio)
+// e foi parar no cache da aula. Por isso cada tentativa agora tem prazo,
+// existe uma segunda tentativa com o tts-1 e nada abaixo de MIN_AUDIO_BYTES
+// é servido ou guardado. Uma frase curta (rep0) dá ~44 KB; 4 KB é menos de
+// um quarto de segundo de mp3, então nunca é áudio de verdade.
+const OPENAI_TIMEOUT_MS = 45_000;
+const FALLBACK_TTS_MODEL = "tts-1";
+const MIN_AUDIO_BYTES = 4096;
+
+// Dá folga para as duas tentativas (2 × 45 s) mais Storage, bem abaixo dos
+// 300 s em que a Vercel derruba a função sem resposta nenhuma ao aluno.
+export const maxDuration = 120;
+
+type SpeechAttempt = { ok: true; audio: ArrayBuffer } | { ok: false; reason: string };
+
+async function requestSpeech(apiKey: string, payload: Record<string, unknown>): Promise<SpeechAttempt> {
+  try {
+    const res = await fetch("https://api.openai.com/v1/audio/speech", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      return { ok: false, reason: `HTTP ${res.status}: ${errText.slice(0, 300)}` };
+    }
+    const audio = await res.arrayBuffer();
+    if (audio.byteLength < MIN_AUDIO_BYTES) {
+      return { ok: false, reason: `áudio vazio ou cortado (${audio.byteLength} bytes)` };
+    }
+    return { ok: true, audio };
+  } catch (e: any) {
+    const reason = e?.name === "TimeoutError" ? `sem resposta em ${OPENAI_TIMEOUT_MS / 1000} s` : e?.message || String(e);
+    return { ok: false, reason };
+  }
+}
+
 function hashSeed(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
@@ -86,7 +129,9 @@ export async function POST(req: Request) {
     }
 
     const { data: cached } = await supabaseAdmin().storage.from(TTS_BUCKET).download(cachePath);
-    if (cached) {
+    // Um arquivo pequeno demais é resto de uma geração que veio cortada:
+    // ignora e gera de novo (o upload com upsert sobrescreve).
+    if (cached && cached.size >= MIN_AUDIO_BYTES) {
       const cachedBuffer = await cached.arrayBuffer();
       return new NextResponse(cachedBuffer, {
         status: 200,
@@ -110,28 +155,31 @@ export async function POST(req: Request) {
       ? requestedVoice
       : OPENAI_VOICES[hashSeed(String(body?.voiceSeed || "default")) % OPENAI_VOICES.length];
 
-  const res = await fetch("https://api.openai.com/v1/audio/speech", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: TTS_MODEL,
+  let attempt = await requestSpeech(apiKey, {
+    model: TTS_MODEL,
+    voice,
+    input: text,
+    instructions: TTS_INSTRUCTIONS,
+    speed: 0.95,
+    response_format: "mp3",
+  });
+  if (attempt.ok === false) {
+    console.error(`[tts/generate] ${TTS_MODEL} falhou (${attempt.reason}); tentando ${FALLBACK_TTS_MODEL}`);
+    // O tts-1 não aceita "instructions"; as seis vozes são as mesmas.
+    attempt = await requestSpeech(apiKey, {
+      model: FALLBACK_TTS_MODEL,
       voice,
       input: text,
-      instructions: TTS_INSTRUCTIONS,
-      speed: 0.95,
+      speed: 0.9,
       response_format: "mp3",
-    }),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    return NextResponse.json({ error: `Falha ao gerar áudio (OpenAI): ${errText}` }, { status: 502 });
+    });
+  }
+  if (attempt.ok === false) {
+    console.error(`[tts/generate] ${FALLBACK_TTS_MODEL} também falhou (${attempt.reason})`);
+    return NextResponse.json({ error: "Não foi possível gerar o áudio agora. Tente de novo em instantes." }, { status: 502 });
   }
 
-  const audioBuffer = await res.arrayBuffer();
+  const audioBuffer = attempt.audio;
 
   if (cachePath) {
     // Guarda para a próxima montagem do bloco não precisar gerar de novo.
