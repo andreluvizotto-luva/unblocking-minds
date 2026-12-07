@@ -50,6 +50,23 @@ function contar(letras: string[]) {
 // comuns — a regra é checada nas comuns, não no dicionário inteiro, para o
 // mínimo não depender de palavras que ninguém conhece. Quem joga pode usar
 // qualquer palavra válida do dicionário.
+// Edição de Natal: as 7 letras são as de uma palavra natalina, que fica
+// escondida na rodada (o aluno sabe que ela existe, mas não qual é).
+const PALAVRAS_DE_NATAL = ["present", "chimney", "candles", "garland", "snowman", "wreaths", "carolers", "tinsels", "stocking", "angels", "sleighs"];
+
+export function montarRodadaDeNatal() {
+  const opcoes = PALAVRAS_DE_NATAL.filter((p) => p.length === WORDS_LETTERS && validas.indexOf(p) >= 0).sort(() => Math.random() - 0.5);
+  for (const palavra of opcoes) {
+    const letras = palavra.split("");
+    const contagem = contar(letras);
+    const comunsPossiveis = comuns.filter((w) => formavel(w, contagem));
+    if (comunsPossiveis.length < WORDS_MIN_COMMON) continue;
+    const todas = validas.filter((w) => formavel(w, contagem)).sort((a, b) => b.length - a.length || a.localeCompare(b));
+    return { letters: letras.sort(() => Math.random() - 0.5), words: todas, common: comunsPossiveis, christmasWord: palavra };
+  }
+  return null;
+}
+
 export function montarRodada() {
   for (let tentativa = 0; tentativa < 500; tentativa++) {
     const letras = sortearLetras();

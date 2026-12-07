@@ -5,7 +5,7 @@
 // Cada tema liga e desliga sozinho pela data (fuso de São Paulo), sem novo
 // deploy. Para testar fora da janela: abra qualquer tela com ?tema=<id> (liga)
 // ou ?tema=normal (desliga).
-export type TemaSazonal = "halloween" | "thanksgiving" | null;
+export type TemaSazonal = "halloween" | "thanksgiving" | "natal" | null;
 
 type TemaConfig = {
   inicio: string; // "AAAA-MM-DD", inclusivo, a partir de 00:00
@@ -40,6 +40,16 @@ export const TEMAS: Record<Exclude<TemaSazonal, null>, TemaConfig> = {
     titulo: "Aula especial de Thanksgiving",
     descricao: "Tradições, a ceia em família e o “Going around the table”: na sua vez, diga pelo que você é grato.",
   },
+  // Natal: de 1º/12 até o dia 26 inclusive; no dia 27 o layout original volta.
+  natal: {
+    inicio: "2026-12-01",
+    volta: "2026-12-27",
+    assunto: "Christmas: traditions around the world, family celebrations and holiday wishes",
+    saudacao: "Merry Christmas",
+    rotulo: "Christmas",
+    titulo: "Aula especial de Natal",
+    descricao: "O Natal pelo mundo, uma ligação de Natal, a carta para o Papai Noel e, na ceia, os seus desejos para o ano novo, com um cartão para enviar.",
+  },
 };
 
 // "AAAA-MM-DD" no fuso de São Paulo. O formato en-CA já sai nesse padrão e
@@ -51,6 +61,18 @@ function dataEmSaoPaulo(d: Date): string {
     month: "2-digit",
     day: "2-digit",
   }).format(d);
+}
+
+// Tema ativo no navegador agora, já com o ?tema= da URL. Para quem precisa do
+// tema logo na montagem (o hook useTemaSazonal só decide depois de montar).
+export function temaNoNavegador(): TemaSazonal {
+  if (typeof window === "undefined") return null;
+  return temaDoDia(new Date(), new URLSearchParams(window.location.search).get("tema"));
+}
+
+// Corpo das chamadas dos games: o servidor monta a edição do tema ativo.
+export function corpoComTema(): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tema: temaNoNavegador() }) };
 }
 
 export function temaDoDia(d: Date = new Date(), forcado?: string | null): TemaSazonal {

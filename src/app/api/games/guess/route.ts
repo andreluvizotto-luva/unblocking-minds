@@ -8,7 +8,7 @@ import { GUESS_CLUES, nameParts, clueRevealsName } from "@/lib/games";
 // "Quem é?": uma personalidade conhecida, revelada aos poucos por dicas em
 // inglês — da mais difícil para a mais fácil. As dicas são a prática de
 // leitura; o nome é só o desafio. Usa o Haiku: conteúdo curto e simples.
-export async function POST() {
+export async function POST(req: Request) {
   const supabase = await supabaseServer();
   const check = await requireActiveUser(supabase);
   if (check.ok === false) {
@@ -36,8 +36,15 @@ export async function POST() {
     .limit(15);
   const usedNames = (recent || []).map((r: any) => r?.detail?.name).filter((n: any) => typeof n === "string");
 
-  const prompt = `Escolha uma personalidade mundialmente conhecida (artista, cientista, atleta, escritor, inventor, empreendedor, personagem histórico) para um jogo de adivinhação com um estudante de inglês nível CEFR ${level}.
-Evite políticos em atividade, pessoas ligadas a violência ou a polêmicas atuais, e qualquer pessoa pouco conhecida fora de um país só.
+  // Edição de Natal: o navegador manda o tema sazonal ativo (decidido pela
+  // data, ver tema-sazonal.ts). Só muda o conteúdo, a mecânica é a mesma.
+  const natal = ((await req.json().catch(() => null)) as { tema?: string } | null)?.tema === "natal";
+  const prompt = `${
+    natal
+      ? `EDIÇÃO DE NATAL: escolha um personagem de Natal mundialmente conhecido, de filme, livro, desenho ou do folclore natalino (ex: o Grinch, Ebenezer Scrooge, Rudolph, Kevin McCallister de Esqueceram de Mim, Buddy de Um Duende em Nova York, Jack Skellington, Frosty, Olaf não, prefira personagens ligados ao Natal), para um jogo de adivinhação com um estudante de inglês nível CEFR ${level}. As dicas falam do personagem e da história dele.`
+      : `Escolha uma personalidade mundialmente conhecida (artista, cientista, atleta, escritor, inventor, empreendedor, personagem histórico) para um jogo de adivinhação com um estudante de inglês nível CEFR ${level}.
+Evite políticos em atividade, pessoas ligadas a violência ou a polêmicas atuais, e qualquer pessoa pouco conhecida fora de um país só.`
+  }
 ${usedNames.length > 0 ? `Não use nenhuma destas, que o aluno já jogou: ${usedNames.join(", ")}.\n` : ""}
 Escreva ${GUESS_CLUES} dicas em inglês, no nível ${level}, da MAIS DIFÍCIL para a MAIS FÁCIL. A primeira deve ser vaga (época, área, uma característica), e a última quase entrega a resposta. Nenhuma dica pode conter o nome ou o sobrenome da pessoa.
 

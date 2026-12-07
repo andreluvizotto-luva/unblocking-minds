@@ -9,6 +9,7 @@ import { checkAccessOrRedirect } from "@/lib/access-check";
 import { QuizGame, GuessGame } from "@/components/Games";
 import { WordsGame } from "@/components/WordsGame";
 import { QUIZ_MAX_SCORE, GUESS_MAX_SCORE, TRIVIA_MAX_SCORE, WORDS_MAX_SCORE } from "@/lib/games";
+import { useTemaSazonal } from "@/components/TemaSazonal";
 
 type View = "menu" | "quiz" | "guess" | "trivia" | "words";
 const VIEWS = ["quiz", "guess", "trivia", "words"];
@@ -84,6 +85,7 @@ export default function GamesPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [view, setView] = useState<View>("menu");
+  const natal = useTemaSazonal() === "natal";
   const [scores, setScores] = useState<{ available: boolean; best: Record<string, number>; history: any[] } | null>(null);
 
   async function loadScores() {
@@ -161,6 +163,11 @@ export default function GamesPage() {
           {view === "trivia" && <QuizGame variant="trivia" onExit={exitGame} />}
           {view === "words" && <WordsGame onExit={exitGame} />}
 
+          {view === "menu" && natal && (
+            <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 14, background: "#fde8e8", fontSize: 13.5, lineHeight: 1.45 }}>
+              🎄 <b>Edição de Natal:</b> o Quiz traz vocabulário e curiosidades de Natal, o Who is it? tem personagens de Natal e o Word Builder esconde uma palavra natalina.
+            </div>
+          )}
           {view === "menu" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {GAMES.map((g) => (

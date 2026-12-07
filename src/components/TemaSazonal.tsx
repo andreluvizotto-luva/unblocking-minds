@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { temaDoDia, type TemaSazonal as Tema } from "@/lib/tema-sazonal";
 
 // Começa em null (igual ao HTML do servidor) e só decide depois de montar,
@@ -84,10 +84,27 @@ export function Folha({ size = 36, color = "#d29a3c" }: { size?: number; color?:
   );
 }
 
+// Pinheiro de Natal com estrela e bolinhas, para o tema natalino.
+export function Pinheiro({ size = 36 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <rect x="28" y="52" width="8" height="9" rx="1.5" fill="#7a4a24" />
+      <path d="M32 9L48 31H40L52 47H12L24 31H16Z" fill="#2f8a4f" stroke="#1d5c34" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M32 9L48 31H40L52 47H32Z" fill="#267543" />
+      <circle cx="26" cy="27" r="2.6" fill="#ef5b5b" />
+      <circle cx="37" cy="37" r="2.6" fill="#f3cf6b" />
+      <circle cx="22" cy="42" r="2.6" fill="#f3cf6b" />
+      <circle cx="43" cy="43" r="2.6" fill="#ef5b5b" />
+      <path d="M32 2L34.1 6.6 39 7.1 35.3 10.4 36.4 15.2 32 12.7 27.6 15.2 28.7 10.4 25 7.1 29.9 6.6Z" fill="#f3cf6b" stroke="#c99a2e" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 // Ícone do tema ao lado do logotipo e no atalho de assunto.
 export function IconeTema({ tema, size = 36 }: { tema: Tema; size?: number }) {
   if (tema === "halloween") return <Abobora size={size} />;
   if (tema === "thanksgiving") return <Folha size={size} />;
+  if (tema === "natal") return <Pinheiro size={size} />;
   return null;
 }
 
@@ -109,6 +126,112 @@ function DecoracaoThanksgiving() {
   );
 }
 
+// Neve caindo devagar e um varal de luzinhas, só na faixa do topo.
+function DecoracaoNatal() {
+  const luzes = ["#ef5b5b", "#f3cf6b", "#7fd19b", "#f3a6a6", "#9fd3ff"];
+  return (
+    <div className="hw-deco" aria-hidden="true">
+      <div className="xm-glow" />
+      {/* Varal: cada trecho do fio faz uma curva e a lâmpada pende do ponto
+          mais baixo. As cores alternam e o brilho corre em sequência. */}
+      <div className="xm-varal">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="xm-trecho">
+            <span
+              className="xm-luz"
+              style={{ "--cor": luzes[i % luzes.length], animationDelay: `${-(i % 4) * 0.6}s` } as React.CSSProperties}
+            />
+          </div>
+        ))}
+      </div>
+      {Array.from({ length: 10 }, (_, i) => (
+        <span key={i} className={"xm-neve xm-neve-" + i} />
+      ))}
+    </div>
+  );
+}
+
+// Pinheiro em três camadas para a floresta do fundo (viewBox 0 0 40 60).
+const PINHEIRO_FUNDO = "M20 0L30 16H25L34 30H27L38 46H2L13 30H6L15 16H10Z";
+
+// Floresta do rodapé como um ladrilho de 400x120 que se repete na largura:
+// assim os pinheiros mantêm o tamanho em qualquer tela.
+const FLORESTA = (() => {
+  const longe = [0, 28, 58, 90, 118, 150, 182, 212, 244, 274, 306, 338, 368]
+    .map((x, i) => `<path d="${PINHEIRO_FUNDO}" fill="#1f4d39" transform="translate(${x} ${50 + (i % 3) * 8}) scale(${0.9 + (i % 2) * 0.25})"/>`)
+    .join("");
+  const perto = [10, 52, 104, 160, 208, 262, 318, 360]
+    .map(
+      (x, i) =>
+        `<g transform="translate(${x} ${36 + (i % 2) * 14}) scale(${1.35 + (i % 3) * 0.2})"><path d="${PINHEIRO_FUNDO}" fill="#0f3022"/><path d="M20 0L30 16H25L34 30H27L38 46H20Z" fill="#0b2619"/><path d="M20 0L24.4 7Q20 9 15.6 7Z" fill="rgba(255,250,243,.55)"/></g>`
+    )
+    .join("");
+  const neve = `<path d="M0 108Q60 98 120 106T240 104T400 104V120H0Z" fill="rgba(255,250,243,.16)"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">${longe}${perto}${neve}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+})();
+
+// Bola de Natal pendurada por uma fita, com brilho e tampinha dourada.
+function Bola({ cor, size }: { cor: string; size: number }) {
+  return (
+    <svg width={size} height={size * 1.25} viewBox="0 0 40 50" aria-hidden="true">
+      <rect x="15" y="2" width="10" height="7" rx="1.5" fill="#d9b24e" />
+      <circle cx="20" cy="29" r="18" fill={cor} />
+      <path d="M4 25Q20 33 36 25" fill="none" stroke="rgba(255,250,243,.55)" strokeWidth="1.6" />
+      <path d="M3.5 32Q20 40 36.5 32" fill="none" stroke="rgba(255,250,243,.35)" strokeWidth="1.2" />
+      <ellipse cx="13" cy="21" rx="4" ry="6" fill="rgba(255,255,255,.35)" transform="rotate(30 13 21)" />
+    </svg>
+  );
+}
+
+// Floco de neve de seis braços.
+function Floco({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="-10 -10 20 20" aria-hidden="true">
+      {[0, 60, 120].map((a) => (
+        <g key={a} transform={`rotate(${a})`} stroke="#fffaf3" strokeWidth="1.1" strokeLinecap="round">
+          <line x1="0" y1="-9" x2="0" y2="9" />
+          <path d="M-2.5 -6.5L0 -4.5 2.5 -6.5M-2.5 6.5L0 4.5 2.5 6.5" fill="none" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+// Fundo natalino: camada fixa atrás de todo o conteúdo, sem captura de toque.
+// Floresta de pinheiros na base, bolas penduradas nas laterais (onde os
+// cartões não cobrem) e flocos cintilando. Tudo em opacidade baixa.
+function FundoNatal() {
+  const bolas = [
+    // "borda": a única que aparece no celular, encostada e meio cortada pela tela.
+    { lado: "left", pos: "-9px", fio: 300, cor: "#c8323a", size: 24, d: 0, borda: true },
+    { lado: "right", pos: "-9px", fio: 420, cor: "#d9b24e", size: 22, d: -1.6, borda: true },
+    { lado: "left", pos: "4%", fio: 90, cor: "#d9b24e", size: 30, d: -0.8 },
+    { lado: "left", pos: "11%", fio: 170, cor: "#2f8a4f", size: 22, d: -2.4 },
+    { lado: "right", pos: "5%", fio: 130, cor: "#c8323a", size: 28, d: -1.2 },
+    { lado: "right", pos: "12%", fio: 220, cor: "#7fb4e0", size: 20, d: -3 },
+  ];
+  const flocos = [
+    [8, 34, 14], [88, 28, 12], [22, 52, 9], [76, 46, 16], [50, 38, 8], [6, 70, 12], [93, 62, 10], [64, 72, 9], [35, 64, 11], [82, 82, 8],
+  ];
+  return (
+    <div className="xm-fundo" aria-hidden="true">
+      {flocos.map(([x, y, s], i) => (
+        <span key={i} className="xm-floco" style={{ left: x + "%", top: y + "%", animationDelay: `${-i * 0.9}s` }}>
+          <Floco size={s} />
+        </span>
+      ))}
+      {bolas.map((b, i) => (
+        <span key={i} className={"xm-bola" + (b.borda ? "" : " xm-bola-larga")} style={{ [b.lado]: b.pos, animationDelay: `${b.d}s` } as React.CSSProperties}>
+          <span className="xm-bola-fio" style={{ height: b.fio }} />
+          <Bola cor={b.cor} size={b.size} />
+        </span>
+      ))}
+      <div className="xm-floresta" style={{ backgroundImage: FLORESTA }} />
+    </div>
+  );
+}
+
 // Montado uma vez no layout: marca o <html> com data-tema (os tokens de cor
 // mudam em globals.css) e desenha o enfeite.
 export default function TemaSazonal() {
@@ -123,5 +246,12 @@ export default function TemaSazonal() {
   }, [tema]);
   if (tema === "halloween") return <DecoracaoHalloween />;
   if (tema === "thanksgiving") return <DecoracaoThanksgiving />;
+  if (tema === "natal")
+    return (
+      <>
+        <FundoNatal />
+        <DecoracaoNatal />
+      </>
+    );
   return null;
 }

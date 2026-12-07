@@ -318,6 +318,8 @@ export default function HomePage() {
     // O "Going around the table" do Thanksgiving fica na fala: garante um
     // formato que tenha fala.
     if (tema === "thanksgiving" && !LESSON_FORMATS.find((f) => f.id === format)?.skills.includes("speaking")) setFormat("full");
+    // A aula de Natal tem uma atividade em cada habilidade: vai na aula completa.
+    if (tema === "natal") setFormat("full");
   };
 
   // O atalho "Treinar …" do Perfil chega aqui com ?format=, já com o formato
@@ -766,8 +768,15 @@ export default function HomePage() {
                   background:
                     tema === "halloween"
                       ? "linear-gradient(135deg, rgba(255,122,26,.22), rgba(139,92,246,.28))"
-                      : "linear-gradient(135deg, rgba(232,137,43,.26), rgba(242,193,78,.18))",
-                  border: tema === "halloween" ? "1px solid rgba(255,122,26,.5)" : "1px solid rgba(232,137,43,.55)",
+                      : tema === "natal"
+                        ? "linear-gradient(135deg, rgba(239,91,91,.24), rgba(243,207,107,.16))"
+                        : "linear-gradient(135deg, rgba(232,137,43,.26), rgba(242,193,78,.18))",
+                  border:
+                    tema === "halloween"
+                      ? "1px solid rgba(255,122,26,.5)"
+                      : tema === "natal"
+                        ? "1px solid rgba(239,91,91,.55)"
+                        : "1px solid rgba(232,137,43,.55)",
                   display: "flex",
                   alignItems: "center",
                   gap: 12,

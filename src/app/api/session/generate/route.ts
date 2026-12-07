@@ -128,9 +128,14 @@ Se o texto for uma situação válida, construa a aula inteira como uma simulaç
   // textos/áudios sobre o mesmo tema (com pontos de vista, ênfases ou
   // detalhes diferentes) e precisa comparar e interpretar as diferenças
   // entre eles — uma habilidade mais avançada que compreensão isolada.
+  // Aula especial de Natal: cada habilidade vira uma atividade natalina (ver
+  // as notas "natal" abaixo). Só quando o assunto é exatamente o do atalho.
+  const natal = topicKind === "custom" && cleanedCustomTopic === TEMAS.natal.assunto;
+  const notaNatal = (texto: string) => (natal ? ` AULA ESPECIAL DE NATAL: ${texto}` : "");
+
   const CEFR_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
   const isAtLeastB1 = CEFR_ORDER.indexOf(level) >= CEFR_ORDER.indexOf("B1");
-  const isComparisonLesson = isAtLeastB1 && Math.random() < 0.2;
+  const isComparisonLesson = !natal && isAtLeastB1 && Math.random() < 0.2;
 
   const readingSchema = isComparisonLesson
     ? `{
@@ -140,7 +145,7 @@ Se o texto for uma situação válida, construa a aula inteira como uma simulaç
     "questions": [ {"q": "pergunta em inglês", "options": ["a","b","c","d"], "answerIndex": 0, "area": "área específica avaliada, em português, ex: ideia principal, detalhe específico, inferência, comparação de opiniões, vocabulário em contexto", "explanation": "explicação pedagógica breve em português (1-2 frases), no tom acolhedor da Unblocking Minds: trate o erro como parte natural do aprendizado, explique por que a alternativa certa é certa e o que costuma confundir na errada, sem jargão técnico, sem travessão"} ] (gere 3 a 4 perguntas; pelo menos 2 delas devem exigir comparar os dois textos — ex: diferenças de opinião, detalhe que só aparece em um deles, tom diferente — e não só entender um texto isolado)
   }`
     : `{
-    "text": "texto em inglês, 80-180 palavras, vocabulário e complexidade calibrados para o nível ${level}.${difficultyNote("reading", "Leitura")}",
+    "text": "texto em inglês, 80-180 palavras, vocabulário e complexidade calibrados para o nível ${level}.${difficultyNote("reading", "Leitura")}${notaNatal("o texto é 'Christmas around the world': como 3 ou 4 países diferentes celebram o Natal, com curiosidades reais e verificáveis (ex: o jantar de KFC no Japão, a Krampus Night na Áustria, o Natal no verão da Austrália, as 13 sobremesas da Provence, La Befana na Itália). Comece com o título 'Christmas around the world'.")}",
     "questions": [ {"q": "pergunta em inglês", "options": ["a","b","c","d"], "answerIndex": 0, "area": "área específica avaliada, em português, ex: ideia principal, detalhe específico, inferência, vocabulário em contexto", "explanation": "explicação pedagógica breve em português (1-2 frases), no tom acolhedor da Unblocking Minds: trate o erro como parte natural do aprendizado, explique por que a alternativa certa é certa e o que costuma confundir na errada, sem jargão técnico, sem travessão"} ]
   }`;
 
@@ -153,7 +158,7 @@ Se o texto for uma situação válida, construa a aula inteira como uma simulaç
     "gapFill": []
   }`
     : `{
-    "text": "texto em inglês diferente do de leitura, 60-140 palavras, para ser narrado por voz sintetizada, nível ${level}.${difficultyNote("listening", "Escuta")}",
+    "text": "texto em inglês diferente do de leitura, 60-140 palavras, para ser narrado por voz sintetizada, nível ${level}.${difficultyNote("listening", "Escuta")}${notaNatal("o áudio é uma ligação de Natal: uma pessoa que mora em outro país liga para a família na véspera de Natal. Escreva em primeira pessoa, como o que ela diz ao telefone (uma voz só), usando expressões de fim de ano como Merry Christmas, Happy holidays, Season's greetings, I wish you were here, Have a wonderful New Year. As lacunas devem cair nessas expressões.")}",
     "questions": [ {"q": "pergunta em inglês", "options": ["a","b","c","d"], "answerIndex": 0, "area": "área específica avaliada, em português, ex: ideia principal, detalhe específico, inferência, vocabulário em contexto"} ],
     "gapFill": [
       {
@@ -175,7 +180,7 @@ Se o texto for uma situação válida, construa a aula inteira como uma simulaç
   if (skills.includes("reading")) schemaParts.push(`  "reading": ${readingSchema}`);
   if (skills.includes("grammar")) {
     schemaParts.push(`  "grammar": {
-    "instructions": "1 frase em português explicando a tarefa de preencher lacunas de gramática, sobre o tema do dia",
+    "instructions": "1 frase em português explicando a tarefa de preencher lacunas de gramática, sobre o tema do dia${notaNatal("a gramática é sobre desejos e planos de fim de ano: I wish, I hope, will e going to (resoluções de ano novo, desejos de Natal). Todos os itens usam essas estruturas, em frases sobre Natal e ano novo.")}",
     "items": [
       {
         "before": "início da frase em inglês, até onde entra a lacuna",
@@ -193,10 +198,14 @@ Se o texto for uma situação válida, construa a aula inteira como uma simulaç
   // tradição de cada pessoa à mesa dizer pelo que é grata. Só quando o assunto
   // é exatamente o do atalho do tema sazonal.
   const goingAroundTheTable = topicKind === "custom" && cleanedCustomTopic === TEMAS.thanksgiving.assunto;
-  const speakingPrompt = goingAroundTheTable
+  const speakingPrompt = natal
+    ? `consigna em inglês para o exercício 'Christmas wishes'. Comece com o título 'Christmas wishes' e descreva a cena: é a ceia de Natal, a família está à mesa e cada pessoa, na sua vez, faz um desejo para quem ama e para o ano novo. Inclua de 2 a 3 falas curtas de outras pessoas da mesa (ex: Grandpa: I wish you all good health next year.) e termine dizendo que agora é a vez do estudante: falar por 30-60s sobre o que deseja para as pessoas que ama e para si no ano novo, e por quê. Linguagem adequada ao nível ${level}.${difficultyNote("speaking", "Fala")}`
+    : goingAroundTheTable
     ? `consigna em inglês para o exercício 'Thanksgiving: going around the table'. Comece com o título 'Going around the table' e descreva a cena: é a ceia de Thanksgiving, a família está à mesa e cada pessoa, na sua vez, diz pelo que é grata este ano. Inclua de 2 a 3 falas curtas de outras pessoas da mesa (ex: Grandma: I'm thankful for having everyone here tonight.) e termine dizendo que agora é a vez do estudante: falar por 30-60s sobre pelo que é grato e por quê. Linguagem adequada ao nível ${level}.${difficultyNote("speaking", "Fala")}`
     : `consigna em inglês pedindo para o estudante falar por 30-60s sobre o tema, adequada ao nível ${level}.${difficultyNote("speaking", "Fala")}`;
-  const speakingPoints = goingAroundTheTable
+  const speakingPoints = natal
+    ? `["3 pontos em inglês que a fala do estudante deve cobrir na sua vez à mesa, calibrados ao nível ${level}, ex: desejar algo a alguém que ama, dizer um desejo ou plano para o ano novo, usar 'I wish' ou 'I hope'"]`
+    : goingAroundTheTable
     ? `["3 pontos em inglês que a fala do estudante deve cobrir na sua vez à mesa, calibrados ao nível ${level}, ex: dizer por quem ou pelo que é grato, explicar por quê, usar 'I'm thankful for' ou 'I'm grateful that'"]`
     : `["ponto 1", "ponto 2", "ponto 3"]`;
   if (skills.includes("speaking")) {
@@ -205,15 +214,23 @@ Se o texto for uma situação válida, construa a aula inteira como uma simulaç
     "targetPoints": ${speakingPoints},
     "repeat": [
       {
-        "sentence": "frase natural em inglês, relacionada ao tema do dia, de 6 a 12 palavras, para o estudante ouvir e repetir em voz alta (calibrada para o nível ${level}, com sons e ritmo úteis para praticar pronúncia)",
-        "translation": "tradução curta da frase em português"
+        "sentence": "${
+          natal
+            ? `uma fala curta e famosa (de 4 a 12 palavras) de um filme clássico de Natal, como Esqueceram de Mim, Um Duende em Nova York, O Grinch, Simplesmente Amor, A Felicidade Não se Compra ou Os Fantasmas de Scrooge, para o estudante ouvir e repetir em voz alta. Use uma fala diferente em cada item e só falas curtas e conhecidas`
+            : `frase natural em inglês, relacionada ao tema do dia, de 6 a 12 palavras, para o estudante ouvir e repetir em voz alta (calibrada para o nível ${level}, com sons e ritmo úteis para praticar pronúncia)`
+        }",
+        "translation": "tradução curta da frase em português${natal ? ", seguida do nome do filme entre parênteses" : ""}"
       }
     ] (gere 3 itens, em dificuldade crescente)
   }`);
   }
   if (skills.includes("writing")) {
     schemaParts.push(`  "writing": {
-    "prompt": "consigna em inglês pedindo um texto curto sobre o tema, calibrado ao nível ${level}.${difficultyNote("writing", "Escrita")}",
+    "prompt": "${
+      natal
+        ? `consigna em inglês para o exercício 'A letter to Santa (grown-up edition)': o estudante escreve uma carta curta ao Papai Noel pedindo 3 coisas que não se compram (ex: mais tempo com a família, coragem para falar inglês, uma viagem com quem ama) e explicando por quê. Comece com o título 'A letter to Santa'. Calibrado ao nível ${level}.${difficultyNote("writing", "Escrita")}`
+        : `consigna em inglês pedindo um texto curto sobre o tema, calibrado ao nível ${level}.${difficultyNote("writing", "Escrita")}`
+    }",
     "minWords": número
   }`);
   }
@@ -275,6 +292,13 @@ Responda apenas o JSON.`;
   // não na leitura, senão a ordem das alternativas mudaria a cada vez que o
   // aluno reabrisse uma aula pela metade (ver embaralhar-alternativas.ts).
   generated = embaralharAlternativas(generated);
+
+  // Aula especial de Thanksgiving: no fim da fala o aluno gera um cartão de
+  // gratidão para baixar e enviar a alguém (ver ThanksgivingCard.tsx).
+  if (goingAroundTheTable && generated?.speaking) generated.speaking.thanksgivingCard = true;
+  // Aula especial de Natal: no fim do "Christmas wishes" o aluno gera um
+  // cartão de Natal com os desejos que falou.
+  if (natal && generated?.speaking) generated.speaking.christmasCard = true;
 
   // A aula é gravada com a chave service_role. O aluno continua podendo LER
   // as próprias aulas (a tela de perfil depende disso), mas não pode criar

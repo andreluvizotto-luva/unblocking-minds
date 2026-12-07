@@ -8,7 +8,7 @@ import { QUIZ_QUESTIONS, QUIZ_POINTS_PER_QUESTION } from "@/lib/games";
 // Quiz dos Games: perguntas rápidas de múltipla escolha, no nível CEFR do
 // aluno. Usa o Haiku (mais barato) — é um conteúdo curto e de formato
 // simples, como a avaliação de fala e escrita, sem o peso de uma aula.
-export async function POST() {
+export async function POST(req: Request) {
   const supabase = await supabaseServer();
   const check = await requireActiveUser(supabase);
   if (check.ok === false) {
@@ -24,8 +24,15 @@ export async function POST() {
     );
   }
 
+  // Edição de Natal: o navegador manda o tema sazonal ativo (decidido pela
+  // data, ver tema-sazonal.ts). Só muda o conteúdo, a mecânica é a mesma.
+  const natal = ((await req.json().catch(() => null)) as { tema?: string } | null)?.tema === "natal";
   const prompt = `Crie um quiz rápido de inglês com ${QUIZ_QUESTIONS} perguntas de múltipla escolha para um estudante nível CEFR ${level}.
-Misture os tipos: vocabulário do dia a dia, expressões e phrasal verbs comuns, gramática em contexto, e curiosidades culturais de países de língua inglesa. Tudo calibrado para o nível ${level}: nem trivial, nem fora de alcance.
+${
+  natal
+    ? `EDIÇÃO DE NATAL: todas as perguntas são sobre o Natal em países de língua inglesa. Misture vocabulário natalino (stocking, wreath, mistletoe, eggnog, ornament, chimney, sleigh, carol, tinsel), expressões de fim de ano (Merry Christmas, Season's greetings, Happy holidays) e curiosidades culturais reais (tradições, comidas, músicas e filmes de Natal).`
+    : `Misture os tipos: vocabulário do dia a dia, expressões e phrasal verbs comuns, gramática em contexto, e curiosidades culturais de países de língua inglesa.`
+} Tudo calibrado para o nível ${level}: nem trivial, nem fora de alcance.
 
 Gere um objeto JSON com exatamente esta forma:
 {

@@ -4,8 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { PhysicalButton, ProcessingAnimation, playCheckSound } from "./ui";
 import { ErrorBox, ScorePill, kicker, linkButton, saveScore } from "./Games";
 import { wordPoints, WORDS_SECONDS, WORDS_MAX_SCORE } from "@/lib/games";
+import { corpoComTema } from "@/lib/tema-sazonal";
 
-type Round = { letters: string[]; words: string[]; common: string[] };
+// christmasWord: só na edição de Natal, a palavra natalina escondida nas letras.
+type Round = { letters: string[]; words: string[]; common: string[]; christmasWord?: string };
 
 function embaralhar(n: number): number[] {
   const a = Array.from({ length: n }, (_, i) => i);
@@ -42,7 +44,7 @@ export function WordsGame({ onExit }: { onExit: () => void }) {
     setFinished(false);
     savedRef.current = false;
     try {
-      const res = await fetch("/api/games/words", { method: "POST" });
+      const res = await fetch("/api/games/words", corpoComTema());
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setRound(data);
@@ -148,6 +150,12 @@ export function WordsGame({ onExit }: { onExit: () => void }) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 14, textAlign: "center" }}>
         <span style={kicker}>Fim da rodada</span>
+        {round.christmasWord && (
+          <p style={{ margin: 0, fontSize: 14, color: "var(--ink)" }}>
+            🎄 A palavra de Natal era <b>{round.christmasWord.toUpperCase()}</b>
+            {found.includes(round.christmasWord) ? " e você achou!" : "."}
+          </p>
+        )}
         <div style={{ fontFamily: "'Poppins', sans-serif", fontSize: 52, fontWeight: 700, lineHeight: 1, color: "var(--ink)" }}>{score}</div>
         <p style={{ margin: 0, fontSize: 14, color: "var(--muted)" }}>
           pontos · {found.length} {found.length === 1 ? "palavra" : "palavras"} de {round.words.length} possíveis
@@ -190,6 +198,11 @@ export function WordsGame({ onExit }: { onExit: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {round.christmasWord && (
+        <div style={{ fontSize: 13.5, lineHeight: 1.4, padding: "10px 12px", borderRadius: 12, background: "#fde8e8", color: "var(--ink)" }}>
+          🎄 <b>Edição de Natal:</b> estas letras escondem uma palavra de Natal de {round.christmasWord.length} letras. Consegue achar?
+        </div>
+      )}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <span style={{ ...kicker, color: urgent ? "var(--wine)" : "var(--mustard-dark)" }}>Tempo {fmtTime(left)}</span>
         <ScorePill points={score} />

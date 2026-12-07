@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, Button, SectionLabel, PhysicalButton, useCloudSpeech, useAudioRecorder, ProcessingAnimation, playAdvanceSound, playCheckSound } from "./ui";
 import { BreathingRitual } from "./BreathingRitual";
+import { ThanksgivingCardMaker, fraseDeGratidao } from "./ThanksgivingCard";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
 // Vozes da OpenAI TTS agrupadas por gênero — usadas para garantir que, nas
@@ -1006,18 +1007,20 @@ export function SpeakingBlock({
         <ReadingRecapToggle reading={readingRecap} />
         <Card style={{ marginBottom: 14 }}>
           <SectionLabel>Repita a frase em voz alta ({gapIdx + 1}/{gapFill.length})</SectionLabel>
-          <div style={{ fontSize: 18, lineHeight: 1.5, marginTop: 8 }}>
+          <div style={{ fontSize: 18, lineHeight: 1.5, marginTop: 8, overflowWrap: "anywhere" }}>
+            {/* O espaço entre as palavras fica fora do <span>: sem ele a frase
+                vira um bloco só e não quebra linha no celular. */}
             {targetWords.map((w, i) => (
-              <span
-                key={i}
-                style={{
-                  marginRight: 5,
-                  color: gapResult && !gapHits[i] ? "var(--wine)" : "var(--ink)",
-                  textDecoration: gapResult && !gapHits[i] ? "underline" : "none",
-                }}
-              >
-                {w}
-              </span>
+              <React.Fragment key={i}>
+                <span
+                  style={{
+                    color: gapResult && !gapHits[i] ? "var(--wine)" : "var(--ink)",
+                    textDecoration: gapResult && !gapHits[i] ? "underline" : "none",
+                  }}
+                >
+                  {w}
+                </span>{" "}
+              </React.Fragment>
             ))}
           </div>
           {item.translation && <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>{item.translation}</div>}
@@ -1236,6 +1239,16 @@ export function SpeakingBlock({
           <SectionLabel>Versão corrigida</SectionLabel>
           <p style={{ fontSize: 13.5, fontStyle: "italic" }}>{feedback.correctedVersion}</p>
         </Card>
+      )}
+
+      {feedback && !feedback.error && data.thanksgivingCard && (
+        <ThanksgivingCardMaker textoInicial={fraseDeGratidao(feedback.correctedVersion || finalTranscript)} />
+      )}
+      {feedback && !feedback.error && data.christmasCard && (
+        <ThanksgivingCardMaker
+          variante="natal"
+          textoInicial={fraseDeGratidao(feedback.correctedVersion || finalTranscript, /\bwish|\bhope/i)}
+        />
       )}
 
       {feedback && !feedback.error && <NextButton onNext={onNext} isLast={isLast} />}

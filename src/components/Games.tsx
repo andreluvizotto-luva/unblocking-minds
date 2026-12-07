@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { PhysicalButton, ProcessingAnimation, playAdvanceSound, playCheckSound } from "./ui";
 import { GUESS_COST_PER_CLUE, GUESS_MAX_SCORE, guessPointsFor, normalizeName } from "@/lib/games";
+import { corpoComTema } from "@/lib/tema-sazonal";
 
 // Grava a partida no recorde/histórico. Falha aqui nunca pode estragar o
 // fim do jogo para o aluno — no pior caso a partida só não entra no
@@ -98,7 +99,7 @@ export function QuizGame({ onExit, variant = "quiz" }: { onExit: () => void; var
     setCorrect(0);
     setFinished(false);
     try {
-      const res = await fetch(trivia ? "/api/games/trivia" : "/api/games/quiz", { method: "POST" });
+      const res = await fetch(trivia ? "/api/games/trivia" : "/api/games/quiz", trivia ? { method: "POST" } : corpoComTema());
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setQuestions(data.questions || []);
@@ -304,7 +305,7 @@ export function GuessGame({ onExit }: { onExit: () => void }) {
     setWrongFeedback("");
     setResult(null);
     try {
-      const res = await fetch("/api/games/guess", { method: "POST" });
+      const res = await fetch("/api/games/guess", corpoComTema());
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setRound(data);
