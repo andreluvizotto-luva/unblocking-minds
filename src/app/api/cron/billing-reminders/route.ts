@@ -7,6 +7,14 @@ import { sendTuitionReminder } from "@/lib/tuition-email";
 
 const DAY = 86_400_000;
 
+// Interruptor dos e-mails automáticos de cobrança. Desligados desde 07/12/2026
+// a pedido do André: o cron continua rodando (cria as cobranças da mensalidade,
+// que o app mostra no banner), só não manda e-mail. Para religar, defina na
+// Vercel BILLING_EMAILS=on (assinatura do app) e/ou TUITION_EMAILS=on
+// (mensalidade da escola) e faça um novo deploy.
+const APP_EMAILS_ON = process.env.BILLING_EMAILS === "on";
+const TUITION_EMAILS_ON = process.env.TUITION_EMAILS === "on";
+
 // Janelas de cada lembrete, relativas a access_until. A Vercel Cron chama
 // uma vez por dia (vercel.json); billing_emails garante um único envio por
 // tipo e período, mesmo que a janela pegue o mesmo aluno dois dias seguidos.
@@ -48,7 +56,7 @@ export async function GET(req: Request) {
   const price = (billingPriceCents() / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const sent: Record<string, number> = {};
 
-  for (const w of WINDOWS) {
+  for (const w of APP_EMAILS_ON ? WINDOWS : []) {
     const { data: profiles, error } = await admin
       .from("profiles")
       .select("id, name, access_until")
@@ -85,7 +93,7 @@ export async function GET(req: Request) {
   const { data: plans } = await admin.from("tuition_plans").select(PLAN_COLUMNS).eq("active", true);
   for (const plan of (plans || []) as TuitionPlan[]) {
     await ensureInvoices(admin, plan, today);
-    if (plan.method !== "link") continue;
+    if (!TUITION_EMAILS_ON || plan.method !== "link") continue;
     const { data: open } = await admin.from("tuition_invoices").select(INVOICE_COLUMNS).eq("user_id", plan.user_id).eq("status", "open");
     for (const inv of (open || []) as TuitionInvoice[]) {
       const kind = reminderKindFor(plan, inv, today);
@@ -102,5 +110,5 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, sent });
+  return NextResponse.json({ ok: true, sent, emails: { app: APP_EMAILS_ON, tuition: TUITION_EMAILS_ON } });
 }
