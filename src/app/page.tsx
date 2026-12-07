@@ -337,6 +337,14 @@ export default function HomePage() {
         router.push("/login");
         return;
       }
+      // Quem começou a resgatar um cartão presente antes de ter conta volta
+      // para terminar o resgate (o código ficou guardado no aparelho).
+      try {
+        if (localStorage.getItem("codigoPresente")) {
+          router.push("/gift/resgatar");
+          return;
+        }
+      } catch {}
       const ok = await checkAccessOrRedirect(supabase, data.user.id, router);
       if (!ok) return;
       const { data: profile } = await supabase

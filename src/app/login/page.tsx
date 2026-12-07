@@ -7,6 +7,14 @@ import { Spark } from "@/components/ui";
 import { PASSWORD_RULES, mensagemDePendencias } from "@/lib/password-rules";
 
 
+// Volta para onde o aluno estava (hoje só as páginas do cartão presente).
+// Só aceita caminhos internos conhecidos, para o ?next= não virar um
+// redirecionamento aberto para outro site.
+function destinoDepoisDoLogin() {
+  const next = new URLSearchParams(window.location.search).get("next") || "";
+  return /^\/gift(\/[a-z-]*)?$/.test(next) ? next : "/";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const supabase = supabaseBrowser();
@@ -55,7 +63,7 @@ export default function LoginPage() {
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
-      else router.push("/");
+      else router.push(destinoDepoisDoLogin());
     }
     setLoading(false);
   }

@@ -354,3 +354,25 @@ html[data-tema="natal"] body {
   .hw-bat-1 { left: 78%; }
   .hw-bat-2 { left: 40%; }
 }
+
+/* Página do cartão presente (/gift): texto e formulário lado a lado no computador,
+   um embaixo do outro no celular. */
+.presente-grade {
+  display: grid;
+  gap: 32px;
+}
+@media (min-width: 860px) {
+  .presente-grade {
+    grid-template-columns: 1fr 400px;
+    gap: 48px;
+    align-items: start;
+  }
+  .presente-grade > .gift-lateral {
+    margin-top: 34px;
+  }
+}
+@media (min-width: 860px) {
+  .gift-so-celular {
+    display: none;
+  }
+}

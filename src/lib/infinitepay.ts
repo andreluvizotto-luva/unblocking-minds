@@ -75,6 +75,8 @@ export async function createCheckoutLink(opts: {
   description: string;
   customer: { name?: string | null; email?: string | null; phone?: string | null };
   redirectPath?: string;
+  // Fluxos sem conta (cartão presente) têm webhook próprio.
+  webhookPath?: string;
 }): Promise<string> {
   const customer: Record<string, string> = {};
   if (opts.customer.name) customer.name = opts.customer.name;
@@ -92,7 +94,7 @@ export async function createCheckoutLink(opts: {
       // Com a API Key, a InfinitePay troca o order_nsu pelo dela; o pid na
       // volta e no webhook é o que liga o pagamento ao nosso registro.
       redirect_url: `${siteUrl()}${opts.redirectPath || "/assinatura/retorno"}?pid=${opts.paymentId}`,
-      webhook_url: `${siteUrl()}/api/billing/webhook?t=${webhookToken(opts.paymentId)}&pid=${opts.paymentId}`,
+      webhook_url: `${siteUrl()}${opts.webhookPath || "/api/billing/webhook"}?t=${webhookToken(opts.paymentId)}&pid=${opts.paymentId}`,
       ...(Object.keys(customer).length ? { customer } : {}),
     }),
   });

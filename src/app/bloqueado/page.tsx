@@ -81,6 +81,14 @@ export default function BloqueadoPage() {
         <Button onClick={signOut} variant={copy.pay ? "subtle" : "primary"} style={{ width: "100%" }}>
           Sair
         </Button>
+        {reason !== "disabled" && (
+          <p style={{ fontSize: 13, color: "var(--muted)", margin: "14px 0 0" }}>
+            Ganhou um cartão presente?{" "}
+            <a href="/gift/resgatar" style={{ color: "var(--mustard-dark)", fontWeight: 600 }}>
+              Resgatar código
+            </a>
+          </p>
+        )}
       </Card>
     </div>
   );

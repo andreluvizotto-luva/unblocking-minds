@@ -187,3 +187,21 @@ export function paymentConfirmedEmail(name: string | null | undefined, accessUnt
     ),
   };
 }
+
+// Cartão presente: vai para quem COMPROU, com o código para entregar a quem
+// vai ganhar. O link leva à página com o cartão para baixar ou enviar.
+export function giftPurchasedEmail(g: { buyerName: string; recipientName?: string | null; code: string; days: number; pageUrl: string }) {
+  const para = g.recipientName ? ` para ${esc(g.recipientName)}` : "";
+  const corpo = `<p style="${P}">Oi, ${esc(g.buyerName.split(" ")[0])}! Seu cartão presente${para} está pago e pronto para entregar.</p>
+<div style="text-align:center;margin:0 0 16px;padding:16px;border:2px dashed #f6a017;border-radius:12px">
+  <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#6b6b6b;margin-bottom:6px">Código do presente</div>
+  <div style="font-size:26px;font-weight:700;letter-spacing:.08em">${esc(g.code)}</div>
+  <div style="font-size:13px;color:#6b6b6b;margin-top:6px">${g.days} dias de +Unblocking (3 meses + 1 mês de bônus)</div>
+</div>
+<p style="${P}">Para usar, quem ganhar entra em <b>${esc(site().replace(/^https?:\/\//, ""))}/gift/resgatar</b>, cria a conta (ou entra na que já tem) e digita o código. O código vale uma vez só.</p>
+<p style="${P}">No botão abaixo você baixa o cartão para entregar ou mandar no WhatsApp.</p>`;
+  return {
+    subject: "Seu cartão presente +Unblocking",
+    html: layout(null, "Cartão presente pronto", corpo, { label: "Ver e baixar o cartão", href: g.pageUrl }, "", true),
+  };
+}
