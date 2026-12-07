@@ -24,6 +24,7 @@ import { ShareResultButton } from "@/components/ShareResultCard";
 import { AchievementStrip, type AchievementItem } from "@/components/Gamification";
 import { getQuoteOfDay } from "@/lib/quotes";
 import { IconeTema, useTemaSazonal } from "@/components/TemaSazonal";
+import { BlocoNatal, type FormatoNatal } from "@/components/BlocoNatal";
 import { TEMAS } from "@/lib/tema-sazonal";
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -393,16 +394,32 @@ export default function HomePage() {
     router.push("/login");
   }
 
-  async function startSession() {
-    if (!level || !format) return;
-    if (topicKind === "custom" && !customTopic.trim()) return;
+  // Atalhos do bloco de Natal: começam a aula na hora com o assunto do tema e
+  // o formato escolhido (o estado do React só atualiza no próximo render, por
+  // isso os valores vão direto para startSession).
+  function praticaDeNatal(f: FormatoNatal) {
+    if (!temaCfg) return;
+    setTopicKind("custom");
+    setCustomTopic(temaCfg.assunto);
+    setFormat(f);
+    if (pending || !level) {
+      document.getElementById("tour-start")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    startSession({ topicKind: "custom", format: f, customTopic: temaCfg.assunto });
+  }
+
+  async function startSession(escolha?: { topicKind: string; format: string; customTopic: string }) {
+    const pedido = escolha || { topicKind, format, customTopic };
+    if (!level || !pedido.format) return;
+    if (pedido.topicKind === "custom" && !pedido.customTopic.trim()) return;
     setError("");
     setStage("loading");
     try {
       const res = await fetch("/api/session/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topicKind, format, customTopic: customTopic.trim() }),
+        body: JSON.stringify({ topicKind: pedido.topicKind, format: pedido.format, customTopic: pedido.customTopic.trim() }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -758,7 +775,10 @@ export default function HomePage() {
 
             <BillingBanner />
 
-            {temaCfg && (
+            {tema === "natal" && (
+              <BlocoNatal onAula={praticaDeNatal} onGame={(id) => router.push(`/games?game=${id}`)} ocupado={!!pending} />
+            )}
+            {temaCfg && tema !== "natal" && (
               <div
                 className="fade-in-up"
                 style={{
@@ -768,15 +788,8 @@ export default function HomePage() {
                   background:
                     tema === "halloween"
                       ? "linear-gradient(135deg, rgba(255,122,26,.22), rgba(139,92,246,.28))"
-                      : tema === "natal"
-                        ? "linear-gradient(135deg, rgba(239,91,91,.24), rgba(243,207,107,.16))"
-                        : "linear-gradient(135deg, rgba(232,137,43,.26), rgba(242,193,78,.18))",
-                  border:
-                    tema === "halloween"
-                      ? "1px solid rgba(255,122,26,.5)"
-                      : tema === "natal"
-                        ? "1px solid rgba(239,91,91,.55)"
-                        : "1px solid rgba(232,137,43,.55)",
+                      : "linear-gradient(135deg, rgba(232,137,43,.26), rgba(242,193,78,.18))",
+                  border: tema === "halloween" ? "1px solid rgba(255,122,26,.5)" : "1px solid rgba(232,137,43,.55)",
                   display: "flex",
                   alignItems: "center",
                   gap: 12,
@@ -1043,7 +1056,7 @@ export default function HomePage() {
                     : "Começar aula de hoje";
                   return (
                     <PhysicalButton
-                      onClick={startSession}
+                      onClick={() => startSession()}
                       disabled={!ready}
                       background={ready ? "var(--teal)" : "#e2ddd0"}
                       color={ready ? "var(--ink)" : "#5d5849"}
