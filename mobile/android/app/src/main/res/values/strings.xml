@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">+Unblocking</string>
+    <string name="title_activity_main">+Unblocking</string>
+    <string name="package_name">br.com.maisunblocking.app</string>
+    <string name="custom_url_scheme">br.com.maisunblocking.app</string>
+</resources>

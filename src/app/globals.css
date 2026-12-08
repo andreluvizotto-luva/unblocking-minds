@@ -32,6 +32,13 @@ body {
   font-family: "Work Sans", sans-serif;
 }
 
+/* Com viewport-fit=cover (layout.tsx), no app instalado e no app das lojas o
+   conteúdo vai até a borda da tela; este recuo tira o topo de baixo do
+   relógio e do notch. No navegador comum o valor é 0 e nada muda. */
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 button {
   font-family: inherit;
 }

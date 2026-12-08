@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Card, Button, PhysicalButton } from "@/components/ui";
+import { useAppNativo } from "@/lib/use-app-nativo";
 
 type Reason = "disabled" | "expired" | "demo_ended" | "subscription_ended";
 
@@ -47,7 +48,12 @@ export default function BloqueadoPage() {
     router.push("/login");
   }
 
-  const copy = COPY[reason];
+  const nativo = useAppNativo();
+  // No app das lojas não há botão de pagar, resgate de código nem texto
+  // convidando a assinar (src/lib/app-nativo.ts): só o aviso neutro.
+  const copy = nativo && COPY[reason].pay
+    ? { icon: "⏳", title: "Seu acesso terminou", body: "Seu histórico e suas conquistas continuam salvos." }
+    : COPY[reason];
 
   return (
     <div
@@ -81,7 +87,7 @@ export default function BloqueadoPage() {
         <Button onClick={signOut} variant={copy.pay ? "subtle" : "primary"} style={{ width: "100%" }}>
           Sair
         </Button>
-        {reason !== "disabled" && (
+        {reason !== "disabled" && !nativo && (
           <p style={{ fontSize: 13, color: "var(--muted)", margin: "14px 0 0" }}>
             Ganhou um cartão presente?{" "}
             <a href="/gift/resgatar" style={{ color: "var(--mustard-dark)", fontWeight: 600 }}>

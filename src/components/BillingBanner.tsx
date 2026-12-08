@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAppNativo } from "@/lib/use-app-nativo";
 
 type Status = { category: string; isAdmin: boolean; daysLeft: number };
 
@@ -18,6 +19,10 @@ export function BillingBanner() {
       .catch(() => {});
   }, []);
 
+  const nativo = useAppNativo();
+
+  // No app das lojas não há compra nem chamada para comprar (src/lib/app-nativo.ts).
+  if (nativo) return null;
   if (!s || s.isAdmin || s.category === "unblocking") return null;
   if (s.category === "app" && s.daysLeft > 3) return null;
 

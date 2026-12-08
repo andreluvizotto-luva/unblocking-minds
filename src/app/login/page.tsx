@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Spark } from "@/components/ui";
+import { useAppNativoIOS } from "@/lib/use-app-nativo";
 import { PASSWORD_RULES, mensagemDePendencias } from "@/lib/password-rules";
 
 
@@ -26,6 +27,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Volta da exclusão de conta (ExcluirConta.tsx). Lido no efeito para não
+  // divergir da página pré-renderizada.
+  const [contaExcluida, setContaExcluida] = useState(false);
+  const semCadastro = useAppNativoIOS();
+  useEffect(() => {
+    setContaExcluida(new URLSearchParams(window.location.search).get("conta") === "excluida");
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -245,7 +253,17 @@ export default function LoginPage() {
           </div>
         )}
 
+        {contaExcluida && !error && (
+          <div style={{ color: "var(--sage)", fontSize: 13, marginBottom: 10 }}>Sua conta foi excluída. Obrigado por ter praticado com a gente.</div>
+        )}
         {error && <div style={{ color: "var(--wine)", fontSize: 13, marginBottom: 10 }}>{error}</div>}
+
+        {mode === "signup" && (
+          <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
+            Ao criar a conta você concorda com os <a href="/termos" style={{ color: "var(--teal)" }}>Termos de uso</a> e a{" "}
+            <a href="/privacidade" style={{ color: "var(--teal)" }}>Política de privacidade</a>.
+          </div>
+        )}
 
         {!recoverySent && (
         <button
@@ -271,12 +289,12 @@ export default function LoginPage() {
         <div style={{ textAlign: "center", fontSize: 13, marginTop: 14, lineHeight: 1.9 }}>
           {mode === "login" && (
             <>
-              <div>
+              {!semCadastro && <div>
                 Não tem conta?{" "}
                 <a onClick={() => setMode("signup")} style={{ color: "var(--teal)", cursor: "pointer" }}>
                   Cadastre-se
                 </a>
-              </div>
+              </div>}
               <div>
                 <a
                   onClick={() => {
@@ -320,6 +338,7 @@ export default function LoginPage() {
           style={{
             display: "flex",
             justifyContent: "center",
+            flexWrap: "wrap",
             gap: 16,
             marginTop: 22,
             paddingTop: 16,
@@ -342,6 +361,12 @@ export default function LoginPage() {
             style={{ color: "var(--muted)" }}
           >
             WhatsApp
+          </a>
+          <a href="/privacidade" style={{ color: "var(--muted)" }}>
+            Privacidade
+          </a>
+          <a href="/termos" style={{ color: "var(--muted)" }}>
+            Termos
           </a>
         </div>
         <div style={{ textAlign: "center", fontSize: 11, color: "var(--muted)", marginTop: 8 }}>
