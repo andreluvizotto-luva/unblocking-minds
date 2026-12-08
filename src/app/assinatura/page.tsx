@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Card, SectionHeading, PhysicalButton, Lockup } from "@/components/ui";
+import { useAppNativo } from "@/lib/use-app-nativo";
+import { AssinaturaNaLoja } from "@/components/AssinaturaNaLoja";
 
 type Payment = { id: string; amount_cents: number; paid_amount: number | null; capture_method: string | null; receipt_url: string | null; paid_at: string };
 type PlanInfo = { id: string; label: string; days: number; months: number; priceCents: number; perMonthCents: number; discountPct: number };
@@ -31,6 +33,17 @@ export default function AssinaturaPage() {
   const [opening, setOpening] = useState(false);
   const [plan, setPlan] = useState("semiannual");
   const [error, setError] = useState("");
+  const [userId, setUserId] = useState("");
+  // No app das lojas a compra é pela Apple ou pela Google Play
+  // (AssinaturaNaLoja); no site, InfinitePay.
+  const nativo = useAppNativo();
+
+  function carregarStatus() {
+    fetch("/api/billing/status")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setS)
+      .catch(() => setError("Não foi possível carregar sua assinatura agora."));
+  }
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -38,10 +51,8 @@ export default function AssinaturaPage() {
         router.push("/login");
         return;
       }
-      fetch("/api/billing/status")
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then(setS)
-        .catch(() => setError("Não foi possível carregar sua assinatura agora."));
+      setUserId(data.user.id);
+      carregarStatus();
     });
   }, []);
 
@@ -90,7 +101,11 @@ export default function AssinaturaPage() {
         <h1 style={{ fontFamily: "'Poppins', sans-serif", fontSize: 24, fontWeight: 600, margin: "6px 0 0" }}>Minha assinatura</h1>
         {s && <div style={{ fontSize: 14.5, color: ok ? "var(--teal)" : "var(--coral)", fontWeight: 600 }}>{statusLine}</div>}
 
-        {s && !included && (
+        {s && !included && nativo && userId && (
+          <AssinaturaNaLoja userId={userId} renovar={s.category === "app"} onLiberado={carregarStatus} />
+        )}
+
+        {s && !included && !nativo && (
           <Card>
             <SectionHeading>Escolha seu plano</SectionHeading>
             <p style={{ margin: "4px 0 14px", fontSize: 13, color: "var(--muted)" }}>Pague uma vez, sem renovação automática.</p>
@@ -176,7 +191,7 @@ export default function AssinaturaPage() {
                 <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13.5, color: "var(--ink)" }}>
                   <span>
                     {fmt(p.paid_at)} · {brl(p.paid_amount ?? p.amount_cents)}
-                    {p.capture_method ? ` · ${p.capture_method === "pix" ? "Pix" : "Cartão"}` : ""}
+                    {p.capture_method ? ` · ${p.capture_method === "pix" ? "Pix" : p.capture_method === "apple" ? "Apple" : p.capture_method === "google" ? "Google Play" : "Cartão"}` : ""}
                   </span>
                   {p.receipt_url && /^https:\/\//.test(p.receipt_url) && (
                     <a href={p.receipt_url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--ink)", fontWeight: 600 }}>

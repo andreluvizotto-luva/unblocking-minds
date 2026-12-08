@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Card, SectionHeading, PhysicalButton } from "@/components/ui";
+import { useAppNativo } from "@/lib/use-app-nativo";
 
 // Mensalidade da escola Unblocking Minds: cartão do perfil do aluno, página do
 // responsável financeiro e pop-up do desconto na home. Os valores chegam
@@ -229,7 +230,9 @@ export function StudentTuition() {
     if (state && window.location.hash === "#mensalidade") document.getElementById("mensalidade")?.scrollIntoView({ behavior: "smooth" });
   }, [state]);
 
-  if (!state) return null;
+  // Mensalidade não aparece no app das lojas (src/lib/app-nativo.ts).
+  const nativo = useAppNativo();
+  if (!state || nativo) return null;
   return (
     <TuitionCard
       state={state}
@@ -276,7 +279,8 @@ export function TuitionPopup() {
       .catch(() => {});
   }, []);
 
-  if (!inv) return null;
+  const nativo = useAppNativo();
+  if (!inv || nativo) return null;
   const mes = inv.monthLabel.split("/")[0];
   const falta =
     inv.daysToDiscountEnd === null ? "" : inv.daysToDiscountEnd === 0 ? " Hoje é o último dia." : inv.daysToDiscountEnd === 1 ? " Falta 1 dia." : ` Faltam ${inv.daysToDiscountEnd} dias.`;

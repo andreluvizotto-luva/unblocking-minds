@@ -369,7 +369,7 @@ export default function AdminStudentPage() {
                     <div key={p.id} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                       <span>
                         {formatDateTime(p.paid_at)} · {((p.paid_amount ?? p.amount_cents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        {p.capture_method ? ` · ${p.capture_method === "pix" ? "Pix" : "Cartão"}` : ""}
+                        {p.capture_method ? ` · ${p.capture_method === "pix" ? "Pix" : p.capture_method === "apple" ? "Apple" : p.capture_method === "google" ? "Google Play" : "Cartão"}` : ""}
                       </span>
                       {p.receipt_url && /^https:\/\//.test(p.receipt_url) && (
                         <a href={p.receipt_url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--ink)" }}>
