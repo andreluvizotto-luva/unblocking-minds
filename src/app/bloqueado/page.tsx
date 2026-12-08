@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Card, Button, PhysicalButton } from "@/components/ui";
-import { useAppNativo, useAppNativoIOS } from "@/lib/use-app-nativo";
+import { useAppNativo } from "@/lib/use-app-nativo";
 
 type Reason = "disabled" | "expired" | "demo_ended" | "subscription_ended";
 
@@ -49,14 +49,11 @@ export default function BloqueadoPage() {
   }
 
   const nativo = useAppNativo();
-  const ios = useAppNativoIOS();
-  // No Android não há botão de pagar nem texto convidando a assinar; no
-  // iPhone o botão leva à compra pela Apple, mas sem citar Pix ou cartão.
-  // Resgate de código some nas duas (src/lib/app-nativo.ts).
-  const copy = ios && COPY[reason].pay
+  // No app das lojas o botão leva à compra pela Apple ou pela Google Play,
+  // então o texto não cita Pix nem cartão. Resgate de código some
+  // (src/lib/app-nativo.ts).
+  const copy = nativo && COPY[reason].pay
     ? { ...COPY[reason], body: "Assine para continuar de onde parou. Seu histórico e suas conquistas continuam salvos." }
-    : nativo && COPY[reason].pay
-    ? { icon: "⏳", title: "Seu acesso terminou", body: "Seu histórico e suas conquistas continuam salvos." }
     : COPY[reason];
 
   return (

@@ -8,7 +8,7 @@ import { EvolutionChart } from "@/components/EvolutionChart";
 import { BottomNav } from "@/components/BottomNav";
 import { checkAccessOrRedirect } from "@/lib/access-check";
 import { StudentTuition } from "@/components/Tuition";
-import { useAppNativo, useAppNativoIOS } from "@/lib/use-app-nativo";
+import { useAppNativo } from "@/lib/use-app-nativo";
 import { LembreteDiario } from "@/components/LembreteDiario";
 import { ExcluirConta } from "@/components/ExcluirConta";
 import { AchievementStrip, type AchievementItem } from "@/components/Gamification";
@@ -168,7 +168,6 @@ type Tab = "evolucao" | "historico" | "conquistas";
 export default function PerfilPage() {
   const router = useRouter();
   const nativo = useAppNativo();
-  const ios = useAppNativoIOS();
   const supabase = supabaseBrowser();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -914,13 +913,13 @@ export default function PerfilPage() {
               Senha válida até {new Date(passwordExpiresAt).toLocaleDateString("pt-BR")}
             </div>
           )}
-          {(!nativo || ios) && <button
+          <button
             type="button"
             onClick={() => router.push("/assinatura")}
             style={{ display: "block", background: "none", border: "none", padding: 0, marginBottom: 10, fontSize: 13, color: "var(--ink)", cursor: "pointer", textDecoration: "underline" }}
           >
             Minha assinatura
-          </button>}
+          </button>
           <button
             type="button"
             onClick={() => setPwOpen((v) => !v)}

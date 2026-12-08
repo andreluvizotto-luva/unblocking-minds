@@ -27,8 +27,7 @@ O app se identifica pelo User-Agent (`MaisUnblockingApp`, ver
 - esconde o checkout da InfinitePay, o cartão presente (compra e resgate) e a
   mensalidade, e o servidor recusa essas APIs (`src/proxy.ts`). Motivo: Apple
   3.1.1 e Google Play exigem a cobrança da loja para bens digitais vendidos no app;
-- **no iPhone**, "Minha assinatura" vende os planos pela Apple (abaixo);
-- **no Android**, não há compra nenhuma no app ("só de consumo", aceito pela Google);
+- "Minha assinatura" vende os planos pela loja: **Apple no iPhone, Google Play no Android** (abaixo);
 - mostra "Excluir minha conta" no Perfil (Apple 5.1.1(v) e Google Play).
 
 ## Compra pela Apple (iPhone)
@@ -55,6 +54,27 @@ Produtos a criar no App Store Connect (tipo **Assinatura não renovável**):
 
 O nome e o preço que aparecem no app vêm de lá. Os IDs não podem mudar sem
 mudar também `src/lib/apple-iap.ts` e `src/lib/compra-apple.ts`.
+
+## Compra pela Google Play (Android)
+
+- Plugin nativo próprio: `CompraGooglePlugin.java` (Play Billing Library 9.1.0),
+  registrado em `MainActivity.java`. Ponte JS em `src/lib/compra-google.ts`;
+  a tela é a mesma (`AssinaturaNaLoja.tsx`, via `src/lib/compra-loja.ts`).
+- O servidor (`/api/billing/google`, `src/lib/google-play.ts`) consulta a
+  compra na Google Play Developer API (`purchases.products.get`), confere se
+  está paga, o produto e o dono (`obfuscatedAccountId` = id do aluno), soma
+  os dias por `apply_payment` e depois **consome** a compra, para o aluno poder
+  comprar o mesmo plano de novo. A mesma compra nunca soma duas vezes.
+- Credencial: conta de serviço do Google Cloud com acesso ao app no Play
+  Console; o JSON da chave vai em `GOOGLE_PLAY_SERVICE_ACCOUNT` na Vercel.
+  Sem ela, toda compra é recusada (o aluno vê "não foi possível confirmar").
+- Compras de testadores de licença liberam acesso. Para recusar:
+  `GOOGLE_PLAY_TESTE=off`.
+- Reembolso feito pela Google também não tira os dias sozinho.
+
+Produtos a criar no Play Console (Monetizar > Produtos > **Produtos de compra
+única**), com os mesmos IDs e dias da Apple: `br.com.maisunblocking.app.mensal`
+(30), `.trimestral` (90) e `.semestral` (180).
 
 Política de privacidade: `/privacidade` · Termos: `/termos` · Exclusão de conta
 (link que a Google Play pede): `/excluir-conta`.

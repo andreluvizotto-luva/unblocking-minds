@@ -24,11 +24,10 @@ export function isAppNativo(): boolean {
 }
 
 
-// No iPhone a assinatura existe, mas cobrada pela Apple (StoreKit, ver
-// apple-iap.ts e AssinaturaApple.tsx). No Android o app segue "só de
-// consumo", que a Google Play aceita: sem compra nenhuma dentro do app.
-// Cartão presente (compra e resgate de código) e mensalidade ficam fora do
-// app nas duas plataformas.
+// No app a assinatura existe, mas cobrada pela loja: Apple no iPhone
+// (apple-iap.ts) e Google Play no Android (google-play.ts), pela tela
+// AssinaturaNaLoja.tsx. Cartão presente (compra e resgate de código) e
+// mensalidade ficam fora do app nas duas plataformas.
 export function isAppNativoIOSUA(userAgent: string | null | undefined): boolean {
   return isAppNativoUA(userAgent) && /iPhone|iPad|iPod|Macintosh/.test(userAgent || "");
 }
