@@ -24,11 +24,37 @@ exigem gerar e enviar uma versão nova.
 O app se identifica pelo User-Agent (`MaisUnblockingApp`, ver
 `src/lib/app-nativo.ts`). Nesse caso o site:
 
-- esconde assinatura, cartão presente (compra e resgate) e mensalidade, e o
-  servidor recusa as APIs de compra (`src/proxy.ts`). Motivo: Apple 3.1.1 e
-  Google Play exigem a cobrança da loja para bens digitais vendidos no app;
-- no iPhone, esconde o "Cadastre-se" (app só para quem já tem conta);
+- esconde o checkout da InfinitePay, o cartão presente (compra e resgate) e a
+  mensalidade, e o servidor recusa essas APIs (`src/proxy.ts`). Motivo: Apple
+  3.1.1 e Google Play exigem a cobrança da loja para bens digitais vendidos no app;
+- **no iPhone**, "Minha assinatura" vende os planos pela Apple (abaixo);
+- **no Android**, não há compra nenhuma no app ("só de consumo", aceito pela Google);
 - mostra "Excluir minha conta" no Perfil (Apple 5.1.1(v) e Google Play).
+
+## Compra pela Apple (iPhone)
+
+- Plugin nativo próprio, sem dependência de terceiros: `CompraApplePlugin` em
+  `ios/App/App/CapacitorView.swift` (StoreKit 2). Ponte JS em
+  `src/lib/compra-apple.ts`, tela em `src/components/AssinaturaApple.tsx`.
+- O servidor (`/api/billing/apple`, `src/lib/apple-iap.ts`) confere a
+  assinatura da Apple no JWS (cadeia até a raiz Apple Root CA G3), o bundle, o
+  produto e o dono (`appAccountToken` = id do aluno), e soma os dias por
+  `apply_payment`, como a InfinitePay. A mesma transação nunca soma duas vezes.
+- Compras de teste (Sandbox/TestFlight) liberam acesso, porque é assim que a
+  Apple revisa. Para recusar: `APPLE_IAP_SANDBOX=off` na Vercel.
+- Reembolso feito pela Apple **não** tira os dias automaticamente (ainda não
+  há App Store Server Notifications). Se acontecer, ajuste o acesso pelo admin.
+
+Produtos a criar no App Store Connect (tipo **Assinatura não renovável**):
+
+| ID do produto | Dias |
+|---|---|
+| `br.com.maisunblocking.app.mensal` | 30 |
+| `br.com.maisunblocking.app.trimestral` | 90 |
+| `br.com.maisunblocking.app.semestral` | 180 |
+
+O nome e o preço que aparecem no app vêm de lá. Os IDs não podem mudar sem
+mudar também `src/lib/apple-iap.ts` e `src/lib/compra-apple.ts`.
 
 Política de privacidade: `/privacidade` · Termos: `/termos` · Exclusão de conta
 (link que a Google Play pede): `/excluir-conta`.

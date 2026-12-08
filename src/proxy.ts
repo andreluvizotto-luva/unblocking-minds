@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isAppNativoUA } from "@/lib/app-nativo";
+import { isAppNativoIOSUA, isAppNativoUA } from "@/lib/app-nativo";
 
 // Áreas de compra que não existem no app das lojas (ver src/lib/app-nativo.ts).
 // As telas mandam para um aviso neutro; as APIs de compra respondem 403.
+// Exceção: no iPhone, /assinatura abre com a compra pela Apple.
 const PAGINAS_DE_COMPRA = ["/assinatura", "/gift", "/mensalidade"];
 const APIS_DE_COMPRA = ["/api/billing/checkout", "/api/gift/checkout", "/api/gift/redeem", "/api/tuition/checkout"];
 
@@ -17,7 +18,8 @@ export async function proxy(request: NextRequest) {
     if (comecaCom(path, APIS_DE_COMPRA)) {
       return NextResponse.json({ error: "Indisponível no app." }, { status: 403 });
     }
-    if (comecaCom(path, PAGINAS_DE_COMPRA)) {
+    const assinaturaApple = path === "/assinatura" && isAppNativoIOSUA(request.headers.get("user-agent"));
+    if (comecaCom(path, PAGINAS_DE_COMPRA) && !assinaturaApple) {
       return NextResponse.redirect(new URL("/indisponivel-no-app", request.url));
     }
   }

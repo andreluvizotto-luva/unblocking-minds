@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAppNativo } from "@/lib/use-app-nativo";
+import { useAppNativo, useAppNativoIOS } from "@/lib/use-app-nativo";
 
 type Status = { category: string; isAdmin: boolean; daysLeft: number };
 
@@ -20,9 +20,11 @@ export function BillingBanner() {
   }, []);
 
   const nativo = useAppNativo();
+  const ios = useAppNativoIOS();
 
-  // No app das lojas não há compra nem chamada para comprar (src/lib/app-nativo.ts).
-  if (nativo) return null;
+  // No Android não há compra nem chamada para comprar; no iPhone o aviso leva
+  // à compra pela Apple (src/lib/app-nativo.ts).
+  if (nativo && !ios) return null;
   if (!s || s.isAdmin || s.category === "unblocking") return null;
   if (s.category === "app" && s.daysLeft > 3) return null;
 

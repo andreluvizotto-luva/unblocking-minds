@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Spark } from "@/components/ui";
-import { useAppNativoIOS } from "@/lib/use-app-nativo";
 import { PASSWORD_RULES, mensagemDePendencias } from "@/lib/password-rules";
 
 
@@ -30,7 +29,6 @@ export default function LoginPage() {
   // Volta da exclusão de conta (ExcluirConta.tsx). Lido no efeito para não
   // divergir da página pré-renderizada.
   const [contaExcluida, setContaExcluida] = useState(false);
-  const semCadastro = useAppNativoIOS();
   useEffect(() => {
     setContaExcluida(new URLSearchParams(window.location.search).get("conta") === "excluida");
   }, []);
@@ -289,12 +287,12 @@ export default function LoginPage() {
         <div style={{ textAlign: "center", fontSize: 13, marginTop: 14, lineHeight: 1.9 }}>
           {mode === "login" && (
             <>
-              {!semCadastro && <div>
+              <div>
                 Não tem conta?{" "}
                 <a onClick={() => setMode("signup")} style={{ color: "var(--teal)", cursor: "pointer" }}>
                   Cadastre-se
                 </a>
-              </div>}
+              </div>
               <div>
                 <a
                   onClick={() => {
